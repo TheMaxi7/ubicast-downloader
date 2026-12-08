@@ -46,7 +46,9 @@ function logURL(requestDetails) {
                     "speaker": metadata.info.speaker,
                     "license": metadata.info.license,
                     "license_url": metadata.info.license_url,
-                    "website": website
+                    "website": website,
+                    "tabId": requestDetails.tabId,
+                    "found": Date.now()
                 };
 
                 for (index in json.names) {
@@ -81,6 +83,13 @@ function logURL(requestDetails) {
                         }
                     }
                 }
+
+                // MV3 service workers get killed when idle, so persist the list across restarts
+                chrome.storage.session.get('videos', function(result) {
+                    var stored = result.videos || {};
+                    stored[oid] = videos[oid];
+                    chrome.storage.session.set({videos: stored});
+                });
             })
             .catch(err => console.log('Request for metadata failed', err));
         })
@@ -95,7 +104,19 @@ function connected(newPort) {
 
     port.onMessage.addListener(function(m) {
         if (m.action == 'request-videos') {
-            port.postMessage(videos);
+            chrome.storage.session.get('videos', function(result) {
+                var stored = result.videos || {};
+
+                // only the videos of the tab the popup was opened on, newest first
+                var oids = Object.keys(stored).filter(oid => stored[oid].tabId == m.tabId);
+                oids.sort((a, b) => stored[b].found - stored[a].found);
+
+                var tabVideos = {};
+                for (var oid of oids) {
+                    tabVideos[oid] = stored[oid];
+                }
+                port.postMessage(tabVideos);
+            });
         }
   });
 }

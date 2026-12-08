@@ -1,6 +1,6 @@
 {
 
-  "manifest_version": 2,
+  "manifest_version": 3,
   "name": "UbiCast Downloader",
   "version": "1.0",
 
@@ -13,14 +13,22 @@
 
   "permissions": [
         "webRequest",
+        "storage"
+  ],
+
+  "host_permissions": [
         "<all_urls>"
   ],
 
   "background": {
-    "scripts": ["downloader.js"]
+    "service_worker": "downloader.js"
   },
 
-  "browser_action": {
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+
+  "action": {
     "default_icon": "icons/icon-96.png",
     "default_title": "UbiCast Downloader",
     "default_popup": "menu/downloader_popup.html"

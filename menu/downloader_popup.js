@@ -1,5 +1,7 @@
 var myPort = chrome.runtime.connect();
-myPort.postMessage({action: 'request-videos'});
+chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
+    myPort.postMessage({action: 'request-videos', tabId: tabs[0].id});
+});
 
 myPort.onMessage.addListener(function(videos) {
 
@@ -48,6 +50,10 @@ myPort.onMessage.addListener(function(videos) {
                 }
             }
 
+            if (videos[oid].audio && videos[oid].formats.length > 1) {
+                htmlString += '<br><button class="merge-button" data-oid="' + oid + '"><span class="material-icons">download</span> Download video + audio</button>';
+            }
+
             htmlString += '</div><br>';
         }
 
@@ -59,6 +65,13 @@ myPort.onMessage.addListener(function(videos) {
         el.innerHTML = ``
         for (const tag of tags) {
             el.appendChild(tag);
+        }
+
+        // merging runs in its own tab because the popup closes as soon as it loses focus
+        for (const button of el.querySelectorAll('.merge-button')) {
+            button.addEventListener('click', function() {
+                chrome.tabs.create({url: chrome.runtime.getURL('merge/merge.html?oid=' + button.dataset.oid)});
+            });
         }
     }
 });
